@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Generated with glade 3.38.2 -->
+<!-- Generated with glade 3.40.0 -->
 <interface>
   <requires lib="gtk+" version="3.20"/>
   <requires lib="xapp" version="0.0"/>
@@ -98,7 +98,7 @@
                                   <object class="GtkImage">
                                     <property name="visible">True</property>
                                     <property name="can-focus">False</property>
-                                    <property name="icon-name">list-add-symbolic</property>
+                                    <property name="icon-name">xapp-list-add-symbolic</property>
                                     <property name="icon_size">3</property>
                                   </object>
                                 </child>
@@ -120,7 +120,7 @@
                                   <object class="GtkImage">
                                     <property name="visible">True</property>
                                     <property name="can-focus">False</property>
-                                    <property name="icon-name">starred-symbolic</property>
+                                    <property name="icon-name">xapp-starred-symbolic</property>
                                     <property name="icon_size">3</property>
                                   </object>
                                 </child>
@@ -164,7 +164,7 @@
                                   <object class="GtkImage">
                                     <property name="visible">True</property>
                                     <property name="can-focus">False</property>
-                                    <property name="icon-name">tv-symbolic</property>
+                                    <property name="icon-name">xapp-tv-symbolic</property>
                                     <property name="icon_size">3</property>
                                   </object>
                                 </child>
@@ -214,7 +214,7 @@
                                     <property name="visible">True</property>
                                     <property name="can-focus">False</property>
                                     <property name="pixel-size">128</property>
-                                    <property name="icon-name">tv</property>
+                                    <property name="icon-name">xapp-tv-symbolic</property>
                                     <property name="icon_size">3</property>
                                   </object>
                                   <packing>
@@ -263,7 +263,7 @@
                                     <property name="visible">True</property>
                                     <property name="can-focus">False</property>
                                     <property name="pixel-size">128</property>
-                                    <property name="icon-name">tv</property>
+                                    <property name="icon-name">xapp-tv-symbolic</property>
                                     <property name="icon_size">3</property>
                                   </object>
                                   <packing>
@@ -312,7 +312,7 @@
                                     <property name="visible">True</property>
                                     <property name="can-focus">False</property>
                                     <property name="pixel-size">128</property>
-                                    <property name="icon-name">tv</property>
+                                    <property name="icon-name">xapp-tv-symbolic</property>
                                     <property name="icon_size">3</property>
                                   </object>
                                   <packing>
@@ -520,7 +520,7 @@
                                       <object class="GtkImage" id="favorite_button_image">
                                         <property name="visible">True</property>
                                         <property name="can-focus">False</property>
-                                        <property name="icon-name">starred-symbolic</property>
+                                        <property name="icon-name">xapp-starred-symbolic</property>
                                       </object>
                                     </child>
                                   </object>
@@ -584,251 +584,6 @@
                                     <property name="expand">True</property>
                                     <property name="fill">True</property>
                                     <property name="position">0</property>
-                                  </packing>
-                                </child>
-                                <child>
-                                  <object class="GtkRevealer" id="info_revealer">
-                                    <property name="visible">True</property>
-                                    <property name="can-focus">False</property>
-                                    <property name="transition-type">slide-up</property>
-                                    <child>
-                                      <object class="GtkBox" id="info_section">
-                                        <property name="visible">True</property>
-                                        <property name="can-focus">False</property>
-                                        <property name="border-width">20</property>
-                                        <property name="orientation">vertical</property>
-                                        <property name="spacing">3</property>
-                                        <child>
-                                          <object class="GtkButton" id="close_info_button">
-                                            <property name="visible">True</property>
-                                            <property name="can-focus">True</property>
-                                            <property name="receives-default">True</property>
-                                            <property name="halign">end</property>
-                                            <property name="relief">none</property>
-                                            <child>
-                                              <object class="GtkImage">
-                                                <property name="visible">True</property>
-                                                <property name="can-focus">False</property>
-                                                <property name="pixel-size">16</property>
-                                                <property name="icon-name">dialog-close-symbolic</property>
-                                              </object>
-                                            </child>
-                                          </object>
-                                          <packing>
-                                            <property name="expand">False</property>
-                                            <property name="fill">False</property>
-                                            <property name="position">0</property>
-                                          </packing>
-                                        </child>
-                                        <child>
-                                          <object class="GtkBox">
-                                            <property name="visible">True</property>
-                                            <property name="can-focus">False</property>
-                                            <property name="spacing">6</property>
-                                            <child>
-                                              <object class="GtkLabel" id="info_name_label">
-                                                <property name="visible">True</property>
-                                                <property name="can-focus">False</property>
-                                                <property name="valign">end</property>
-                                                <attributes>
-                                                  <attribute name="font-desc" value="Ubuntu Bold 18"/>
-                                                </attributes>
-                                              </object>
-                                              <packing>
-                                                <property name="expand">False</property>
-                                                <property name="fill">True</property>
-                                                <property name="position">0</property>
-                                              </packing>
-                                            </child>
-                                            <child>
-                                              <object class="GtkLabel" id="info_year_label">
-                                                <property name="visible">True</property>
-                                                <property name="can-focus">False</property>
-                                                <property name="valign">end</property>
-                                                <attributes>
-                                                  <attribute name="font-desc" value="Ubuntu Bold 12"/>
-                                                </attributes>
-                                              </object>
-                                              <packing>
-                                                <property name="expand">False</property>
-                                                <property name="fill">True</property>
-                                                <property name="position">1</property>
-                                              </packing>
-                                            </child>
-                                            <child>
-                                              <object class="GtkBox">
-                                                <property name="visible">True</property>
-                                                <property name="can-focus">False</property>
-                                                <property name="orientation">vertical</property>
-                                                <child>
-                                                  <object class="GtkBox">
-                                                    <property name="visible">True</property>
-                                                    <property name="can-focus">False</property>
-                                                    <property name="valign">end</property>
-                                                    <child>
-                                                      <object class="GtkLabel" id="info_rating_label">
-                                                        <property name="visible">True</property>
-                                                        <property name="can-focus">False</property>
-                                                        <property name="valign">end</property>
-                                                        <attributes>
-                                                          <attribute name="font-desc" value="Ubuntu Bold 18"/>
-                                                        </attributes>
-                                                      </object>
-                                                      <packing>
-                                                        <property name="expand">False</property>
-                                                        <property name="fill">True</property>
-                                                        <property name="position">0</property>
-                                                      </packing>
-                                                    </child>
-                                                    <child>
-                                                      <object class="GtkLabel" id="divider_label">
-                                                        <property name="visible">True</property>
-                                                        <property name="can-focus">False</property>
-                                                        <property name="valign">end</property>
-                                                        <attributes>
-                                                          <attribute name="weight" value="thin"/>
-                                                        </attributes>
-                                                      </object>
-                                                      <packing>
-                                                        <property name="expand">False</property>
-                                                        <property name="fill">True</property>
-                                                        <property name="position">1</property>
-                                                      </packing>
-                                                    </child>
-                                                  </object>
-                                                  <packing>
-                                                    <property name="expand">False</property>
-                                                    <property name="fill">True</property>
-                                                    <property name="position">0</property>
-                                                  </packing>
-                                                </child>
-                                                <child>
-                                                  <object class="GtkLabel" id="info_votes_label">
-                                                    <property name="visible">True</property>
-                                                    <property name="can-focus">False</property>
-                                                  </object>
-                                                  <packing>
-                                                    <property name="expand">False</property>
-                                                    <property name="fill">True</property>
-                                                    <property name="position">1</property>
-                                                  </packing>
-                                                </child>
-                                              </object>
-                                              <packing>
-                                                <property name="expand">False</property>
-                                                <property name="fill">True</property>
-                                                <property name="pack-type">end</property>
-                                                <property name="position">2</property>
-                                              </packing>
-                                            </child>
-                                            <child>
-                                              <object class="GtkImage">
-                                                <property name="visible">True</property>
-                                                <property name="can-focus">False</property>
-                                                <property name="icon-name">emblem-favorite-symbolic</property>
-                                              </object>
-                                              <packing>
-                                                <property name="expand">False</property>
-                                                <property name="fill">True</property>
-                                                <property name="pack-type">end</property>
-                                                <property name="position">3</property>
-                                              </packing>
-                                            </child>
-                                          </object>
-                                          <packing>
-                                            <property name="expand">False</property>
-                                            <property name="fill">True</property>
-                                            <property name="position">1</property>
-                                          </packing>
-                                        </child>
-                                        <child>
-                                          <object class="GtkBox">
-                                            <property name="visible">True</property>
-                                            <property name="can-focus">False</property>
-                                            <property name="spacing">6</property>
-                                            <child>
-                                              <object class="GtkLabel" id="info_pg_label">
-                                                <property name="visible">True</property>
-                                                <property name="can-focus">False</property>
-                                              </object>
-                                              <packing>
-                                                <property name="expand">False</property>
-                                                <property name="fill">True</property>
-                                                <property name="position">0</property>
-                                              </packing>
-                                            </child>
-                                            <child>
-                                              <object class="GtkSeparator">
-                                                <property name="visible">True</property>
-                                                <property name="can-focus">False</property>
-                                              </object>
-                                              <packing>
-                                                <property name="expand">False</property>
-                                                <property name="fill">True</property>
-                                                <property name="position">1</property>
-                                              </packing>
-                                            </child>
-                                            <child>
-                                              <object class="GtkLabel" id="info_duration_label">
-                                                <property name="visible">True</property>
-                                                <property name="can-focus">False</property>
-                                              </object>
-                                              <packing>
-                                                <property name="expand">False</property>
-                                                <property name="fill">True</property>
-                                                <property name="position">2</property>
-                                              </packing>
-                                            </child>
-                                            <child>
-                                              <object class="GtkSeparator">
-                                                <property name="visible">True</property>
-                                                <property name="can-focus">False</property>
-                                              </object>
-                                              <packing>
-                                                <property name="expand">False</property>
-                                                <property name="fill">True</property>
-                                                <property name="position">3</property>
-                                              </packing>
-                                            </child>
-                                            <child>
-                                              <object class="GtkLabel" id="info_genre_label">
-                                                <property name="visible">True</property>
-                                                <property name="can-focus">False</property>
-                                              </object>
-                                              <packing>
-                                                <property name="expand">False</property>
-                                                <property name="fill">True</property>
-                                                <property name="position">4</property>
-                                              </packing>
-                                            </child>
-                                          </object>
-                                          <packing>
-                                            <property name="expand">False</property>
-                                            <property name="fill">True</property>
-                                            <property name="position">2</property>
-                                          </packing>
-                                        </child>
-                                        <child>
-                                          <object class="GtkLabel" id="info_plot_label">
-                                            <property name="visible">True</property>
-                                            <property name="can-focus">False</property>
-                                            <property name="halign">start</property>
-                                            <property name="margin-top">6</property>
-                                            <property name="wrap">True</property>
-                                          </object>
-                                          <packing>
-                                            <property name="expand">False</property>
-                                            <property name="fill">True</property>
-                                            <property name="position">3</property>
-                                          </packing>
-                                        </child>
-                                      </object>
-                                    </child>
-                                  </object>
-                                  <packing>
-                                    <property name="expand">False</property>
-                                    <property name="fill">True</property>
-                                    <property name="position">1</property>
                                   </packing>
                                 </child>
                                 <style>
@@ -1076,7 +831,7 @@
                                   </object>
                                   <packing>
                                     <property name="title" translatable="yes">Playback</property>
-                                    <property name="icon-name">video-x-generic-symbolic</property>
+                                    <property name="icon-name">xapp-video-x-generic-symbolic</property>
                                   </packing>
                                 </child>
                                 <child>
@@ -1163,7 +918,7 @@
                                   </object>
                                   <packing>
                                     <property name="title" translatable="yes">Network</property>
-                                    <property name="icon-name">preferences-system-network-symbolic</property>
+                                    <property name="icon-name">xapp-network-symbolic</property>
                                     <property name="position">1</property>
                                   </packing>
                                 </child>
@@ -1333,7 +1088,7 @@
                                   </object>
                                   <packing>
                                     <property name="title" translatable="yes">Youtube</property>
-                                    <property name="icon-name">tv-symbolic</property>
+                                    <property name="icon-name">xapp-tv-symbolic</property>
                                     <property name="position">2</property>
                                   </packing>
                                 </child>
@@ -1437,7 +1192,7 @@
                                       <object class="GtkImage">
                                         <property name="visible">True</property>
                                         <property name="can-focus">False</property>
-                                        <property name="icon-name">list-add-symbolic</property>
+                                        <property name="icon-name">xapp-list-add-symbolic</property>
                                       </object>
                                       <packing>
                                         <property name="expand">False</property>
@@ -1481,7 +1236,7 @@
                                       <object class="GtkImage">
                                         <property name="visible">True</property>
                                         <property name="can-focus">False</property>
-                                        <property name="icon-name">view-refresh-symbolic</property>
+                                        <property name="icon-name">xapp-view-refresh-symbolic</property>
                                       </object>
                                       <packing>
                                         <property name="expand">False</property>
@@ -1717,7 +1472,7 @@
                           <object class="GtkImage">
                             <property name="visible">True</property>
                             <property name="can-focus">False</property>
-                            <property name="icon-name">folder-symbolic</property>
+                            <property name="icon-name">xapp-folder-symbolic</property>
                           </object>
                         </child>
                       </object>
@@ -2294,7 +2049,7 @@
                           <object class="GtkImage">
                             <property name="visible">True</property>
                             <property name="can-focus">False</property>
-                            <property name="icon-name">view-reveal-symbolic</property>
+                            <property name="icon-name">xapp-view-reveal-symbolic</property>
                           </object>
                         </child>
                       </object>
@@ -2315,7 +2070,7 @@
                           <object class="GtkImage">
                             <property name="visible">True</property>
                             <property name="can-focus">False</property>
-                            <property name="icon-name">media-playback-pause-symbolic</property>
+                            <property name="icon-name">xapp-media-playback-pause-symbolic</property>
                           </object>
                         </child>
                       </object>
@@ -2336,7 +2091,7 @@
                           <object class="GtkImage">
                             <property name="visible">True</property>
                             <property name="can-focus">False</property>
-                            <property name="icon-name">media-playback-stop-symbolic</property>
+                            <property name="icon-name">xapp-media-playback-stop-symbolic</property>
                           </object>
                         </child>
                       </object>
@@ -2389,7 +2144,7 @@
                   <object class="GtkImage">
                     <property name="visible">True</property>
                     <property name="can-focus">False</property>
-                    <property name="icon-name">go-previous-symbolic</property>
+                    <property name="icon-name">xapp-go-previous-symbolic</property>
                   </object>
                 </child>
               </object>
@@ -2413,7 +2168,7 @@
                   <object class="GtkImage">
                     <property name="visible">True</property>
                     <property name="can-focus">False</property>
-                    <property name="icon-name">system-search-symbolic</property>
+                    <property name="icon-name">xapp-search-symbolic</property>
                   </object>
                 </child>
               </object>
@@ -2441,7 +2196,7 @@
                   <object class="GtkImage">
                     <property name="visible">True</property>
                     <property name="can-focus">False</property>
-                    <property name="icon-name">view-fullscreen-symbolic</property>
+                    <property name="icon-name">xapp-view-fullscreen-symbolic</property>
                     <property name="icon_size">2</property>
                   </object>
                 </child>
@@ -2463,7 +2218,7 @@
                   <object class="GtkImage">
                     <property name="visible">True</property>
                     <property name="can-focus">False</property>
-                    <property name="icon-name">open-menu-symbolic</property>
+                    <property name="icon-name">xapp-open-menu-symbolic</property>
                   </object>
                 </child>
               </object>
