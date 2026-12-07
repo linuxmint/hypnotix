@@ -143,6 +143,8 @@ class MainWindow:
         self.latest_search_bar_text = None
         self.visible_search_results = 0
         self.mpv = None
+        self.mpv_error = None
+        self.play_request_id = 0
         self.page_is_loading = False # used to ignore signals while we set widget states
 
         self.video_properties = {}
@@ -333,14 +335,17 @@ class MainWindow:
         self.bind_setting_widget("mpv-options", self.mpv_entry)
 
         # ytdlp
+        if not self.ytdlp_local_available() and self.settings.get_boolean("use-local-ytdlp"):
+            self.settings.set_boolean("use-local-ytdlp", False)
         self.ytdlp_local_switch.set_active(self.settings.get_boolean("use-local-ytdlp"))
-        self.ytdlp_local_switch.connect("notify::active", self.on_ytdlp_local_switch_activated)
+        self.ytdlp_switch_handler = self.ytdlp_local_switch.connect("notify::active", self.on_ytdlp_local_switch_activated)
         self.ytdlp_local_switch.set_valign(Gtk.Align.CENTER)
         self.ytdlp_local_switch.set_halign(Gtk.Align.START)
         self.ytdlp_system_version_label.set_text(subprocess.getoutput("/usr/bin/yt-dlp --version"))
-        if os.path.exists(os.path.expanduser("~/.cache/hypnotix/yt-dlp/yt-dlp")):
+        if self.ytdlp_local_available():
             self.ytdlp_local_version_label.set_text(subprocess.getoutput("~/.cache/hypnotix/yt-dlp/yt-dlp --version"))
         self.ytdlp_update_button.connect("clicked", self.update_ytdlp)
+        self.update_ytdlp_path()
 
         # Dark mode manager
         # keep a reference to it (otherwise it gets randomly garbage collected)
@@ -649,20 +654,77 @@ class MainWindow:
 
     def on_ytdlp_local_switch_activated(self, widget, data=None):
         self.settings.set_boolean("use-local-ytdlp", widget.get_active())
+        self.update_ytdlp_path()
         if widget.get_active():
             self.update_ytdlp()
 
-    @async_function
+    def update_ytdlp_path(self):
+        local_path = os.path.expanduser("~/.cache/hypnotix/yt-dlp")
+        paths = [path for path in os.environ.get("PATH", "").split(os.pathsep) if path != local_path]
+        if self.settings.get_boolean("use-local-ytdlp"):
+            paths.insert(0, local_path)
+        os.environ["PATH"] = os.pathsep.join(paths)
+
+    def ytdlp_local_available(self):
+        binary = os.path.expanduser("~/.cache/hypnotix/yt-dlp/yt-dlp")
+        return os.path.isfile(binary) and os.access(binary, os.X_OK)
+
     def update_ytdlp(self, widget=None):
-        path = os.path.expanduser("~/.cache/hypnotix/yt-dlp")
-        os.chdir(path)
-        if os.path.exists("yt-dlp"):
-            subprocess.getoutput("./yt-dlp --update")
-        else:
-            subprocess.getoutput("wget https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp")
-            subprocess.getoutput("chmod a+rx ./yt-dlp")
-        new_version = subprocess.getoutput("~/.cache/hypnotix/yt-dlp/yt-dlp --version")
-        GLib.idle_add(self.ytdlp_local_version_label.set_text, new_version)
+        if not self.ytdlp_update_button.get_sensitive():
+            return
+        button_label = self.ytdlp_update_button.get_label()
+        self.ytdlp_update_button.set_sensitive(False)
+        self.ytdlp_update_button.set_label(_("Updating..."))
+        self._update_ytdlp(button_label)
+
+    @async_function
+    def _update_ytdlp(self, button_label):
+        try:
+            path = os.path.expanduser("~/.cache/hypnotix/yt-dlp")
+            binary = os.path.join(path, "yt-dlp")
+            old_version = None
+            if self.ytdlp_local_available():
+                old_version = subprocess.getoutput("%s --version" % binary).strip()
+            os.chdir(path)
+            if self.ytdlp_local_available():
+                output = subprocess.getoutput("./yt-dlp --update")
+            else:
+                output = subprocess.getoutput("wget https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp")
+                subprocess.getoutput("chmod a+rx ./yt-dlp")
+            self.update_ytdlp_path()
+            new_version = subprocess.getoutput("%s --version" % binary).strip()
+            if not self.ytdlp_local_available() or "ERROR" in output:
+                reason = output.strip().splitlines()[-1] if output.strip() else new_version
+                self.status(_("Could not update yt-dlp: %s") % reason)
+                return
+            if old_version and new_version == old_version:
+                self.status(_("yt-dlp is already up to date (%s)") % new_version)
+            else:
+                if old_version != new_version:
+                    GLib.idle_add(self._ytdlp_use_local)
+                if old_version:
+                    self.status(_("yt-dlp updated and selected: %s") % new_version)
+                else:
+                    self.status(_("yt-dlp installed and selected: %s") % new_version)
+            GLib.idle_add(self.ytdlp_local_version_label.set_text, new_version)
+        except Exception as e:
+            self.status(_("Could not update yt-dlp: %s") % e)
+        finally:
+            GLib.idle_add(self._ytdlp_update_done, button_label)
+
+    def _ytdlp_use_local(self):
+        self.settings.set_boolean("use-local-ytdlp", True)
+        self.update_ytdlp_path()
+        if not self.ytdlp_local_switch.get_active():
+            self.ytdlp_local_switch.handler_block(self.ytdlp_switch_handler)
+            try:
+                self.ytdlp_local_switch.set_active(True)
+            finally:
+                self.ytdlp_local_switch.handler_unblock(self.ytdlp_switch_handler)
+
+    def _ytdlp_update_done(self, button_label):
+        self.ytdlp_update_button.set_label(button_label)
+        self.ytdlp_update_button.set_sensitive(True)
 
     @async_function
     def download_channel_logos(self, logos_to_refresh):
@@ -890,8 +952,14 @@ class MainWindow:
             self.channels_listbox.do_move_cursor(self.channels_listbox, Gtk.MovementStep.DISPLAY_LINES, 1)
             self.channels_listbox.do_activate_cursor_row(self.channels_listbox)
 
-    @async_function
     def play_async(self, channel):
+        self.play_request_id += 1
+        self._play_async(channel, self.play_request_id)
+
+    @async_function
+    def _play_async(self, channel, request_id):
+        if request_id != self.play_request_id:
+            return
         if self.mpv is not None:
             self.mpv.stop()
             self.mpv.pause = False
@@ -900,18 +968,53 @@ class MainWindow:
             # os.system("mpv --wid=%s %s &" % (self.wid, channel.url))
             # self.mpv_drawing_area.show()
             # GTK calls must happen on the main thread — use before_play (idle_function)
-            self.before_play(channel)
+            self.before_play(channel, request_id)
+            if request_id != self.play_request_id:
+                return
             self.reinit_mpv()
-            if channel.url.startswith("rtp://"):
-                # Default rtp:// handling corrupts MPEG-TS multicast; lavf's rtp demuxer doesn't
-                self.mpv.loadfile(channel.url, demuxer_lavf_format="rtp")
-            else:
-                self.mpv.play(channel.url)
-            self.mpv.wait_until_playing()
-            self.after_play(channel)
+            self.mpv_error = None
+            state = {"started": False, "failed": False}
+
+            @self.mpv.event_callback("start-file")
+            def on_start_file(event):
+                state["started"] = True
+
+            @self.mpv.event_callback("end-file")
+            def on_end_file(event):
+                if state["started"]:
+                    state["failed"] = True
+
+            try:
+                if channel.url.startswith("rtp://"):
+                    # Default rtp:// handling corrupts MPEG-TS multicast; lavf's rtp demuxer doesn't
+                    self.mpv.loadfile(channel.url, demuxer_lavf_format="rtp")
+                else:
+                    self.mpv.play(channel.url)
+                if self._wait_until_playing(state):
+                    self.after_play(channel, request_id)
+                else:
+                    self.play_failed(channel, request_id, self.mpv_error)
+            finally:
+                on_start_file.unregister_mpv_events()
+                on_end_file.unregister_mpv_events()
+
+    def _wait_until_playing(self, state, timeout=30):
+        start = time.time()
+        while time.time() - start < timeout:
+            if state["failed"]:
+                return False
+            try:
+                if self.mpv.core_idle is False:
+                    return True
+            except Exception:
+                return False
+            time.sleep(0.2)
+        return False
 
     @idle_function
-    def before_play(self, channel):
+    def before_play(self, channel, request_id):
+        if request_id != self.play_request_id:
+            return
         self.info_menu_item.set_sensitive(False)
         self.channel_stack.set_visible_child_name("channel_page")
         self.mpv_stack.set_visible_child_name("spinner_page")
@@ -947,12 +1050,29 @@ class MainWindow:
         self.page_is_loading = False
 
     @idle_function
-    def after_play(self, channel):
+    def after_play(self, channel, request_id):
+        if request_id != self.play_request_id:
+            return
         self.mpv_stack.set_visible_child_name("player_page")
         self.spinner.stop()
         self.playback_label.set_text(channel.name)
         self.info_menu_item.set_sensitive(True)
         self.monitor_playback()
+
+    @idle_function
+    def play_failed(self, channel, request_id, reason):
+        if request_id != self.play_request_id:
+            return
+        self.spinner.stop()
+        self.mpv_stack.set_visible_child_name("player_page")
+        if self.mpv is not None:
+            self.mpv.stop()
+        message = _("Failed to play %s") % channel.name
+        if reason:
+            message = "%s: %s" % (message, reason)
+        if ("youtube.com" in channel.url or "youtu.be" in channel.url) and "yt-dlp" not in message:
+            message = "%s %s" % (message, _("If YouTube channels keep failing, update yt-dlp in Preferences."))
+        self.status(message)
 
     def monitor_playback(self):
         try:
@@ -1064,6 +1184,10 @@ class MainWindow:
         self.audio_properties[_("General")][_("Codec")] = codec.split()[0]
 
     def on_stop_button(self, widget):
+        # Also cancel a pending play, so its late end-file event is ignored.
+        self.play_request_id += 1
+        self.spinner.stop()
+        self.mpv_stack.set_visible_child_name("player_page")
         self.mpv.stop()
         # self.mpv_drawing_area.hide()
         self.active_channel = None
@@ -1670,11 +1794,17 @@ class MainWindow:
                 input_vo_keyboard=os.environ.get("XDG_SESSION_TYPE") != "wayland",
                 osc=osc,
                 ytdl=True,
+                log_handler=self.on_mpv_log,
+                loglevel="error",
                 wid=str(self.mpv_drawing_area.get_window().get_xid())
             )
 
         self.mpv.volume = self.volume
         self.mpv.observe_property("volume", self.on_volume_prop)
+
+    def on_mpv_log(self, level, prefix, text):
+        if prefix == "ytdl_hook" and level in ("error", "fatal") and self.mpv_error is None:
+            self.mpv_error = text.strip()
 
     def on_mpv_drawing_area_draw(self, widget, cr):
         cr.set_source_rgb(0.0, 0.0, 0.0)

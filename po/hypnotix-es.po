@@ -346,10 +346,6 @@ msgstr "Versión local:"
 msgid "Update from github.com/yt-dlp"
 msgstr "Actualizar desde github.com/yt-dlp"
 
-#: usr/share/hypnotix/hypnotix.ui.h:15
-msgid "Restart Hypnotix for changes to take effect."
-msgstr "Reinicie Hypnotix para que los cambios surtan efecto."
-
 #: usr/share/hypnotix/hypnotix.ui.h:16
 msgid "Use local version"
 msgstr "Utilizar la versión local"
