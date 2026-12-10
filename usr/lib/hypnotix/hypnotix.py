@@ -731,7 +731,7 @@ class MainWindow:
         self.visible_search_results = 0
         channels = []
         for channel in self.active_provider.channels:
-            if self.latest_search_bar_text in channel.name.lower():
+            if self.latest_search_bar_text in unidecode(channel.name).lower():
                 channels.append(channel)
         self.show_channels(channels)
         if self.visible_search_results == 0:
