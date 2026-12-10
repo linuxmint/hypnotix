@@ -8,6 +8,7 @@ import time
 import traceback
 import warnings
 import subprocess
+import threading
 from functools import partial
 from pathlib import Path
 
@@ -906,6 +907,27 @@ class MainWindow:
             # GTK calls must happen on the main thread — use before_play (idle_function)
             self.before_play(channel)
             self.reinit_mpv()
+            started = self.load_and_wait(channel)
+            if channel is not self.active_channel:
+                return
+            if started:
+                self.after_play(channel)
+            else:
+                self.on_play_failed(channel)
+
+    def load_and_wait(self, channel):
+        finished = threading.Event()
+        started = False
+
+        @self.mpv.event_callback("playback-restart", "end-file", "shutdown")
+        def on_event(event):
+            nonlocal started
+            if event["event_id"] == mpv.MpvEventID.END_FILE and event["event"]["reason"] != mpv.MpvEventEndFile.ERROR:
+                return
+            started = event["event_id"] == mpv.MpvEventID.PLAYBACK_RESTART
+            finished.set()
+
+        try:
             if channel.url.startswith("rtp://"):
                 # Default rtp:// handling corrupts MPEG-TS multicast; lavf's rtp demuxer doesn't
                 self.mpv.loadfile(channel.url, demuxer_lavf_format="rtp")
@@ -913,6 +935,11 @@ class MainWindow:
                 self.mpv.play(channel.url)
             self.mpv.wait_until_playing()
             self.after_play(channel)
+            finished.wait()
+        finally:
+            on_event.unregister_mpv_events()
+
+        return started
 
     @idle_function
     def before_play(self, channel):
@@ -930,6 +957,7 @@ class MainWindow:
         self.video_bitrates.clear()
         self.audio_bitrates.clear()
         self.spinner.start()
+        self.status(None)
 
         self.label_channel_name.set_text(channel.name)
         self.label_channel_url.set_text(channel.url)
@@ -949,6 +977,12 @@ class MainWindow:
             self.favorite_button_image.set_from_icon_name("xsi-non-starred-symbolic", Gtk.IconSize.BUTTON)
             self.favorite_button.set_tooltip_text(_("Add to favorites"))
         self.page_is_loading = False
+
+    @idle_function
+    def on_play_failed(self, channel):
+        self.spinner.stop()
+        self.mpv_stack.set_visible_child_name("player_page")
+        self.status(_("Unable to play %s") % channel.name)
 
     @idle_function
     def after_play(self, channel):
