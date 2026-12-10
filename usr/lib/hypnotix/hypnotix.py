@@ -340,7 +340,8 @@ class MainWindow:
         self.ytdlp_local_switch.connect("notify::active", self.on_ytdlp_local_switch_activated)
         self.ytdlp_local_switch.set_valign(Gtk.Align.CENTER)
         self.ytdlp_local_switch.set_halign(Gtk.Align.START)
-        self.ytdlp_system_version_label.set_text(subprocess.getoutput("/usr/bin/yt-dlp --version"))
+        if os.path.exists("/usr/bin/yt-dlp"):
+            self.ytdlp_system_version_label.set_text(subprocess.getoutput("/usr/bin/yt-dlp --version"))
         if os.path.exists(os.path.expanduser("~/.cache/hypnotix/yt-dlp/yt-dlp")):
             self.ytdlp_local_version_label.set_text(subprocess.getoutput("~/.cache/hypnotix/yt-dlp/yt-dlp --version"))
         self.ytdlp_update_button.connect("clicked", self.update_ytdlp)
