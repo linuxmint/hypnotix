@@ -1,3 +1,16 @@
+hypnotix (5.12) adrien; urgency=medium
+
+  * debian: Only recommend yt-dlp
+
+ -- Clement Lefebvre <root@linuxmint.com>  Thu, 10 Dec 2026 10:34:28 +0000
+
+hypnotix (5.11) adrien; urgency=medium
+
+  [ Michael Webster ]
+  * hypnotix.py: Unset WAYLAND_DISPLAY so mpv embeds in a Wayland session.
+
+ -- Clement Lefebvre <root@linuxmint.com>  Thu, 10 Dec 2026 10:15:11 +0000
+
 hypnotix (5.10) adrien; urgency=medium
 
   * l10n: Update translations

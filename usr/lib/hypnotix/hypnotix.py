@@ -18,6 +18,9 @@ os.environ["GDK_BACKEND"] = "x11"
 # make it unavailable so mpv falls back to one that can
 os.environ["SDL_VIDEODRIVER"] = "none"
 
+# mpv's wayland outputs ignore wid and open their own window
+os.environ.pop("WAYLAND_DISPLAY", None)
+
 # Suppress GTK deprecation warnings
 warnings.filterwarnings("ignore")
 

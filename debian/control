@@ -19,6 +19,6 @@ Depends: gir1.2-xapp-1.0,
          libmpv2 | libmpv1,
          python3-gi-cairo,
          circle-flags-svg,
-         yt-dlp,
+Recommends: yt-dlp,
 Description: IPTV Player
  Watch TV by streaming from M3U sources.
