@@ -8,6 +8,7 @@ import time
 import traceback
 import warnings
 import subprocess
+import threading
 from functools import partial
 from pathlib import Path
 
@@ -63,6 +64,7 @@ PROVIDER_TYPE_LOCAL = "local"
 PROVIDER_TYPE_XTREAM = "xtream"
 
 UPDATE_BR_INTERVAL = 5
+PLAYBACK_TIMEOUT = 30
 
 AUDIO_SAMPLE_FORMATS = {
     "u16": "unsigned 16 bits",
@@ -146,6 +148,7 @@ class MainWindow:
         self.latest_search_bar_text = None
         self.visible_search_results = 0
         self.mpv = None
+        self.mpv_lock = threading.Lock()
         self.page_is_loading = False # used to ignore signals while we set widget states
 
         self.video_properties = {}
@@ -906,13 +909,38 @@ class MainWindow:
             # GTK calls must happen on the main thread — use before_play (idle_function)
             self.before_play(channel)
             self.reinit_mpv()
+            started = self.load_and_wait(channel)
+            if channel is not self.active_channel:
+                return
+            if started:
+                self.after_play(channel)
+            else:
+                self.mpv.stop()
+                self.on_play_failed(channel)
+
+    def load_and_wait(self, channel):
+        finished = threading.Event()
+        started = False
+
+        @self.mpv.event_callback("playback-restart", "end-file", "shutdown")
+        def on_event(event):
+            nonlocal started
+            if event["event_id"] == mpv.MpvEventID.END_FILE and event["event"]["reason"] != mpv.MpvEventEndFile.ERROR:
+                return
+            started = event["event_id"] == mpv.MpvEventID.PLAYBACK_RESTART
+            finished.set()
+
+        try:
             if channel.url.startswith("rtp://"):
                 # Default rtp:// handling corrupts MPEG-TS multicast; lavf's rtp demuxer doesn't
                 self.mpv.loadfile(channel.url, demuxer_lavf_format="rtp")
             else:
                 self.mpv.play(channel.url)
-            self.mpv.wait_until_playing()
-            self.after_play(channel)
+            finished.wait(PLAYBACK_TIMEOUT)
+        finally:
+            on_event.unregister_mpv_events()
+
+        return started
 
     @idle_function
     def before_play(self, channel):
@@ -930,6 +958,7 @@ class MainWindow:
         self.video_bitrates.clear()
         self.audio_bitrates.clear()
         self.spinner.start()
+        self.status(None)
 
         self.label_channel_name.set_text(channel.name)
         self.label_channel_url.set_text(channel.url)
@@ -949,6 +978,12 @@ class MainWindow:
             self.favorite_button_image.set_from_icon_name("xsi-non-starred-symbolic", Gtk.IconSize.BUTTON)
             self.favorite_button.set_tooltip_text(_("Add to favorites"))
         self.page_is_loading = False
+
+    @idle_function
+    def on_play_failed(self, channel):
+        self.spinner.stop()
+        self.mpv_stack.set_visible_child_name("player_page")
+        self.status(_("Unable to play %s") % channel.name)
 
     @idle_function
     def after_play(self, channel):
@@ -1663,19 +1698,20 @@ class MainWindow:
             # To prevent 'multiple values for keyword argument'!
             osc = options.pop("osc") != "no"
 
-        if self.mpv is None:
-            self.mpv = mpv.MPV(
-                **options,
-                script_opts="osc-layout=box,osc-seekbarstyle=bar,osc-deadzonesize=0,osc-minmousemove=3",
-                input_default_bindings=True,
-                # Under XWayland the embedded mpv window takes key presses first,
-                # so on_key_press_event never runs. It already forwards unhandled
-                # keys to mpv, so mpv's own bindings keep working.
-                input_vo_keyboard=os.environ.get("XDG_SESSION_TYPE") != "wayland",
-                osc=osc,
-                ytdl=True,
-                wid=str(self.mpv_drawing_area.get_window().get_xid())
-            )
+        with self.mpv_lock:
+            if self.mpv is None:
+                self.mpv = mpv.MPV(
+                    **options,
+                    script_opts="osc-layout=box,osc-seekbarstyle=bar,osc-deadzonesize=0,osc-minmousemove=3",
+                    input_default_bindings=True,
+                    # Under XWayland the embedded mpv window takes key presses first,
+                    # so on_key_press_event never runs. It already forwards unhandled
+                    # keys to mpv, so mpv's own bindings keep working.
+                    input_vo_keyboard=os.environ.get("XDG_SESSION_TYPE") != "wayland",
+                    osc=osc,
+                    ytdl=True,
+                    wid=str(self.mpv_drawing_area.get_window().get_xid())
+                )
 
         self.mpv.volume = self.volume
         self.mpv.observe_property("volume", self.on_volume_prop)
