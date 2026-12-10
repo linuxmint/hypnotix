@@ -345,7 +345,7 @@ msgid "Update from github.com/yt-dlp"
 msgstr ""
 
 #: usr/share/hypnotix/hypnotix.ui.h:15
-msgid "Restart Hypnotix for changes to take effect."
+msgid "No restart needed; changes apply automatically."
 msgstr ""
 
 #: usr/share/hypnotix/hypnotix.ui.h:16
@@ -490,4 +490,32 @@ msgstr ""
 
 #: usr/share/hypnotix/shortcuts.ui.h:11
 msgid "Reload all providers"
+msgstr ""
+
+#: usr/lib/hypnotix/hypnotix.py:677
+msgid "Updating..."
+msgstr ""
+
+#: usr/lib/hypnotix/hypnotix.py:698 usr/lib/hypnotix/hypnotix.py:711
+msgid "Could not update yt-dlp: %s"
+msgstr ""
+
+#: usr/lib/hypnotix/hypnotix.py:701
+msgid "yt-dlp is already up to date (%s)"
+msgstr ""
+
+#: usr/lib/hypnotix/hypnotix.py:706
+msgid "yt-dlp updated and selected: %s"
+msgstr ""
+
+#: usr/lib/hypnotix/hypnotix.py:708
+msgid "yt-dlp installed and selected: %s"
+msgstr ""
+
+#: usr/lib/hypnotix/hypnotix.py:1070
+msgid "Failed to play %s"
+msgstr ""
+
+#: usr/lib/hypnotix/hypnotix.py:1074
+msgid "If YouTube channels keep failing, update yt-dlp in Preferences."
 msgstr ""
