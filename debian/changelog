@@ -1,3 +1,9 @@
+hypnotix (5.13) adrien; urgency=medium
+
+  * l10n: Update translations
+
+ -- Clement Lefebvre <root@linuxmint.com>  Mon, 14 Dec 2026 13:02:11 +0000
+
 hypnotix (5.12) adrien; urgency=medium
 
   * debian: Only recommend yt-dlp
