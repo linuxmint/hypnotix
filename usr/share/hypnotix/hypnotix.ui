@@ -1018,7 +1018,7 @@
                                         <property name="visible">True</property>
                                         <property name="can-focus">False</property>
                                         <property name="halign">start</property>
-                                        <property name="label" translatable="yes">Restart Hypnotix for changes to take effect.</property>
+                                        <property name="label" translatable="yes">No restart needed; changes apply automatically.</property>
                                         <property name="wrap">True</property>
                                       </object>
                                       <packing>
