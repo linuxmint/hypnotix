@@ -8,15 +8,15 @@ msgstr ""
 "Project-Id-Version: linuxmint\n"
 "Report-Msgid-Bugs-To: FULL NAME <EMAIL@ADDRESS>\n"
 "POT-Creation-Date: 2025-07-24 17:05+0200\n"
-"PO-Revision-Date: 2025-08-09 09:04+0000\n"
+"PO-Revision-Date: 2026-11-27 19:14+0000\n"
 "Last-Translator: Quentin PAGÈS <Unknown>\n"
 "Language-Team: Occitan (post 1500) <oc@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Launchpad-Export-Date: 2026-11-24 12:01+0000\n"
-"X-Generator: Launchpad (build 012091084314157d19ae714f55ef4c582ff0feb5)\n"
+"X-Launchpad-Export-Date: 2026-12-14 12:49+0000\n"
+"X-Generator: Launchpad (build f0ec40ff678377d166ab3b4f3cbe1631738a6d91)\n"
 
 #: usr/lib/hypnotix/hypnotix.py:159 usr/lib/hypnotix/hypnotix.py:863
 #: usr/lib/hypnotix/hypnotix.py:1490 generate_desktop_files:25
@@ -125,7 +125,7 @@ msgstr "Serias > %s"
 
 #: usr/lib/hypnotix/hypnotix.py:834
 msgid "New Channel"
-msgstr "Canal novèl"
+msgstr "Cadena novèla"
 
 #: usr/lib/hypnotix/hypnotix.py:837 usr/share/hypnotix/hypnotix.ui.h:3
 msgid "Preferences"
@@ -210,7 +210,7 @@ msgstr "Gamma"
 
 #: usr/lib/hypnotix/hypnotix.py:1016
 msgid "Bits Per Pixel"
-msgstr "Octets per pixèl"
+msgstr "Bits per pixèl"
 
 #: usr/lib/hypnotix/hypnotix.py:1022 usr/lib/hypnotix/hypnotix.py:1048
 msgid "Codec"
@@ -222,7 +222,7 @@ msgstr "son surround"
 
 #: usr/lib/hypnotix/hypnotix.py:1032
 msgid "Channels"
-msgstr "Canals"
+msgstr "Cadenas"
 
 #: usr/lib/hypnotix/hypnotix.py:1035
 msgid "Sample Rate"
@@ -263,7 +263,7 @@ msgstr "Modificar"
 
 #: usr/lib/hypnotix/hypnotix.py:1176
 msgid "Clear icon cache"
-msgstr "Escafar cache icòna"
+msgstr "Escafar lo cache de las icònas"
 
 #: usr/lib/hypnotix/hypnotix.py:1186
 msgid "Remove"
@@ -279,15 +279,15 @@ msgstr "Cargament dels provesidors..."
 
 #: usr/lib/hypnotix/hypnotix.py:1580
 msgid "Downloading playlist..."
-msgstr "Telecargaments lista de lectura..."
+msgstr "Telecargament de la lista de lectura..."
 
 #: usr/lib/hypnotix/hypnotix.py:1582
 msgid "Getting playlist..."
-msgstr "Obtencion lista de lectura..."
+msgstr "Obtencion de la lista de lectura..."
 
 #: usr/lib/hypnotix/hypnotix.py:1585
 msgid "Checking playlist..."
-msgstr "Verificacion lista de lectura..."
+msgstr "Verificacion de la lista de lectura..."
 
 #: usr/lib/hypnotix/hypnotix.py:1587
 msgid "Loading channels..."
@@ -300,7 +300,7 @@ msgstr "Fracàs del telecargament de la lista de lectura de %s"
 
 #: usr/share/hypnotix/hypnotix.ui.h:1
 msgid "Create a new channel"
-msgstr "Crear un canal novèl"
+msgstr "Crear una cadena novèla"
 
 #: usr/share/hypnotix/hypnotix.ui.h:5
 msgid "MPV Options"
@@ -336,7 +336,7 @@ msgid ""
 "and update it using the button above."
 msgstr ""
 "Se las cadenas Youtube quiten de foncionar podètz bascular a una version "
-"locala de yt-dlp e la metre a jorn amb lo boton çai-jos."
+"locala de yt-dlp e la metre a jorn amb lo boton çai-sus."
 
 #: usr/share/hypnotix/hypnotix.ui.h:13
 msgid "Local version:"
@@ -384,7 +384,7 @@ msgstr "Anullar"
 
 #: usr/share/hypnotix/hypnotix.ui.h:24
 msgid "OK"
-msgstr "D’acordi"
+msgstr "D'acòrdi"
 
 #: usr/share/hypnotix/hypnotix.ui.h:25
 msgid "Username:"
