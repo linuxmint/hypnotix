@@ -12,8 +12,14 @@ from functools import partial
 from pathlib import Path
 
 # Force X11 on a Wayland session
-if "WAYLAND_DISPLAY" in os.environ:
-    os.environ["WAYLAND_DISPLAY"] = ""
+os.environ["GDK_BACKEND"] = "x11"
+
+# mpv's sdl output can't embed in our window,
+# make it unavailable so mpv falls back to one that can
+os.environ["SDL_VIDEODRIVER"] = "none"
+
+# mpv's wayland outputs ignore wid and open their own window
+os.environ.pop("WAYLAND_DISPLAY", None)
 
 # Suppress GTK deprecation warnings
 warnings.filterwarnings("ignore")
@@ -104,6 +110,7 @@ class MyApplication(Gtk.Application):
     # Main initialization routine
     def __init__(self, application_id, flags):
         Gtk.Application.__init__(self, application_id=application_id, flags=flags)
+        GLib.set_prgname("hypnotix")
         self.connect("activate", self.activate)
 
     def activate(self, application):
@@ -272,6 +279,7 @@ class MainWindow:
 
         # Widget signals
         self.window.connect("key-press-event", self.on_key_press_event)
+        self.window.connect("window-state-event", self.on_window_state_event)
         self.mpv_drawing_area.connect("realize", self.on_mpv_drawing_area_realize)
         self.mpv_drawing_area.connect("draw", self.on_mpv_drawing_area_draw)
         self.fullscreen_button.connect("clicked", self.on_fullscreen_button_clicked)
@@ -330,7 +338,10 @@ class MainWindow:
         # ytdlp
         self.ytdlp_local_switch.set_active(self.settings.get_boolean("use-local-ytdlp"))
         self.ytdlp_local_switch.connect("notify::active", self.on_ytdlp_local_switch_activated)
-        self.ytdlp_system_version_label.set_text(subprocess.getoutput("/usr/bin/yt-dlp --version"))
+        self.ytdlp_local_switch.set_valign(Gtk.Align.CENTER)
+        self.ytdlp_local_switch.set_halign(Gtk.Align.START)
+        if os.path.exists("/usr/bin/yt-dlp"):
+            self.ytdlp_system_version_label.set_text(subprocess.getoutput("/usr/bin/yt-dlp --version"))
         if os.path.exists(os.path.expanduser("~/.cache/hypnotix/yt-dlp/yt-dlp")):
             self.ytdlp_local_version_label.set_text(subprocess.getoutput("~/.cache/hypnotix/yt-dlp/yt-dlp --version"))
         self.ytdlp_update_button.connect("clicked", self.update_ytdlp)
@@ -347,14 +358,14 @@ class MainWindow:
         self.window.add_accel_group(accel_group)
         menu = self.builder.get_object("main_menu")
         item = Gtk.ImageMenuItem()
-        item.set_image(Gtk.Image.new_from_icon_name("xapp-keyboard-shortcuts-symbolic", Gtk.IconSize.MENU))
+        item.set_image(Gtk.Image.new_from_icon_name("xsi-keyboard-shortcuts-symbolic", Gtk.IconSize.MENU))
         item.set_label(_("Keyboard Shortcuts"))
         item.connect("activate", self.open_keyboard_shortcuts)
         key, mod = Gtk.accelerator_parse("<Control>K")
         item.add_accelerator("activate", accel_group, key, mod, Gtk.AccelFlags.VISIBLE)
         menu.append(item)
         self.info_menu_item = Gtk.ImageMenuItem()
-        self.info_menu_item.set_image(Gtk.Image.new_from_icon_name("xapp-dialog-information-symbolic", Gtk.IconSize.MENU))
+        self.info_menu_item.set_image(Gtk.Image.new_from_icon_name("xsi-dialog-information-symbolic", Gtk.IconSize.MENU))
         self.info_menu_item.set_label(_("Stream Information"))
         self.info_menu_item.connect("activate", self.open_info)
         key, mod = Gtk.accelerator_parse("F2")
@@ -362,14 +373,14 @@ class MainWindow:
         self.info_menu_item.set_sensitive(False)
         menu.append(self.info_menu_item)
         item = Gtk.ImageMenuItem()
-        item.set_image(Gtk.Image.new_from_icon_name("xapp-help-about-symbolic", Gtk.IconSize.MENU))
+        item.set_image(Gtk.Image.new_from_icon_name("xsi-help-about-symbolic", Gtk.IconSize.MENU))
         item.set_label(_("About"))
         item.connect("activate", self.open_about)
         key, mod = Gtk.accelerator_parse("F1")
         item.add_accelerator("activate", accel_group, key, mod, Gtk.AccelFlags.VISIBLE)
         menu.append(item)
         item = Gtk.ImageMenuItem(label=_("Quit"))
-        image = Gtk.Image.new_from_icon_name("xapp-exit-symbolic", Gtk.IconSize.MENU)
+        image = Gtk.Image.new_from_icon_name("xsi-exit-symbolic", Gtk.IconSize.MENU)
         item.set_image(image)
         item.connect("activate", self.on_menu_quit)
         key, mod = Gtk.accelerator_parse("<Control>Q")
@@ -645,6 +656,7 @@ class MainWindow:
         if widget.get_active():
             self.update_ytdlp()
 
+    @async_function
     def update_ytdlp(self, widget=None):
         path = os.path.expanduser("~/.cache/hypnotix/yt-dlp")
         os.chdir(path)
@@ -653,7 +665,8 @@ class MainWindow:
         else:
             subprocess.getoutput("wget https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp")
             subprocess.getoutput("chmod a+rx ./yt-dlp")
-        self.ytdlp_local_version_label.set_text(subprocess.getoutput("~/.cache/hypnotix/yt-dlp/yt-dlp --version"))
+        new_version = subprocess.getoutput("~/.cache/hypnotix/yt-dlp/yt-dlp --version")
+        GLib.idle_add(self.ytdlp_local_version_label.set_text, new_version)
 
     @async_function
     def download_channel_logos(self, logos_to_refresh):
@@ -845,17 +858,26 @@ class MainWindow:
         window.show()
 
     def on_favorite_button_toggled(self, widget):
-        if self.page_is_loading:
+        if self.page_is_loading or getattr(self, "active_channel", None) is None:
             return
+
         name = self.active_channel.name
         data = f"{self.active_channel.info}:::{self.active_channel.url}"
         if widget.get_active() and data not in self.favorite_data:
             print (f"Adding {name} to favorites")
             self.favorite_data.append(data)
+
+            # Dynamically update the tooltip
+            self.favorite_button.set_tooltip_text(_("Remove from favorites"))
+
         elif widget.get_active() == False and data in self.favorite_data:
             print (f"Removing {name} from favorites")
             self.favorite_data.remove(data)
-        self.favorite_button_image.set_from_icon_name("xapp-starred-symbolic" if widget.get_active() else "non-xapp-starred-symbolic", Gtk.IconSize.BUTTON)
+
+            # Dynamically update the tooltip
+            self.favorite_button.set_tooltip_text(_("Add to favorites"))
+
+        self.favorite_button_image.set_from_icon_name("xsi-starred-symbolic" if widget.get_active() else "xsi-non-starred-symbolic", Gtk.IconSize.BUTTON)
         self.manager.save_favorites(self.favorite_data)
 
     def on_channel_activated(self, box, widget):
@@ -876,19 +898,25 @@ class MainWindow:
     def play_async(self, channel):
         if self.mpv is not None:
             self.mpv.stop()
+            self.mpv.pause = False
         print("CHANNEL: '%s' (%s)" % (channel.name, channel.url))
         if channel is not None and channel.url is not None:
             # os.system("mpv --wid=%s %s &" % (self.wid, channel.url))
             # self.mpv_drawing_area.show()
-            self.info_menu_item.set_sensitive(False)
+            # GTK calls must happen on the main thread — use before_play (idle_function)
             self.before_play(channel)
             self.reinit_mpv()
-            self.mpv.play(channel.url)
+            if channel.url.startswith("rtp://"):
+                # Default rtp:// handling corrupts MPEG-TS multicast; lavf's rtp demuxer doesn't
+                self.mpv.loadfile(channel.url, demuxer_lavf_format="rtp")
+            else:
+                self.mpv.play(channel.url)
             self.mpv.wait_until_playing()
             self.after_play(channel)
 
     @idle_function
     def before_play(self, channel):
+        self.info_menu_item.set_sensitive(False)
         self.channel_stack.set_visible_child_name("channel_page")
         self.mpv_stack.set_visible_child_name("spinner_page")
         self.video_properties.clear()
@@ -907,14 +935,18 @@ class MainWindow:
         self.label_channel_url.set_text(channel.url)
 
         self.page_is_loading = True
-        data = f"{channel.info}:::{channel.url}"
-        if data in self.favorite_data:
+
+        # Use prefix matching to ignore appended EPG/XMLTV metadata
+        data_prefix = f"{channel.info}:::{channel.url}"
+        existing_match = next((fav for fav in self.favorite_data if fav == data_prefix or fav.startswith(data_prefix + ":::")), None)
+
+        if existing_match:
             self.favorite_button.set_active(True)
-            self.favorite_button_image.set_from_icon_name("xapp-starred-symbolic", Gtk.IconSize.BUTTON)
+            self.favorite_button_image.set_from_icon_name("xsi-starred-symbolic", Gtk.IconSize.BUTTON)
             self.favorite_button.set_tooltip_text(_("Remove from favorites"))
         else:
             self.favorite_button.set_active(False)
-            self.favorite_button_image.set_from_icon_name("xapp-non-starred-symbolic", Gtk.IconSize.BUTTON)
+            self.favorite_button_image.set_from_icon_name("xsi-non-starred-symbolic", Gtk.IconSize.BUTTON)
             self.favorite_button.set_tooltip_text(_("Add to favorites"))
         self.page_is_loading = False
 
@@ -1058,7 +1090,7 @@ class MainWindow:
         for provider in self.providers:
             labels_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             image = Gtk.Image()
-            image.set_from_icon_name("xapp-tv-symbolic", Gtk.IconSize.BUTTON)
+            image.set_from_icon_name("xsi-tv-symbolic", Gtk.IconSize.BUTTON)
             labels_box.pack_start(image, False, False, 0)
             label = Gtk.Label()
             label.set_markup("<b>%s</b>" % provider.name)
@@ -1095,7 +1127,7 @@ class MainWindow:
             button.set_relief(Gtk.ReliefStyle.NONE)
             button.connect("clicked", self.on_edit_button_clicked, provider)
             image = Gtk.Image()
-            image.set_from_icon_name("xapp-edit-symbolic", Gtk.IconSize.BUTTON)
+            image.set_from_icon_name("xsi-edit-symbolic", Gtk.IconSize.BUTTON)
             button.set_tooltip_text(_("Edit"))
             button.add(image)
             box.pack_start(button, False, False, 0)
@@ -1105,7 +1137,7 @@ class MainWindow:
             button.set_relief(Gtk.ReliefStyle.NONE)
             button.connect("clicked", self.on_clear_icon_cache_button_clicked, provider)
             image = Gtk.Image()
-            image.set_from_icon_name("xapp-edit-clear-symbolic", Gtk.IconSize.BUTTON)
+            image.set_from_icon_name("xsi-edit-clear-symbolic", Gtk.IconSize.BUTTON)
             button.set_tooltip_text(_("Clear icon cache"))
             button.add(image)
             box.pack_start(button, False, False, 0)
@@ -1115,7 +1147,7 @@ class MainWindow:
             button.set_relief(Gtk.ReliefStyle.NONE)
             button.connect("clicked", self.on_delete_button_clicked, provider)
             image = Gtk.Image()
-            image.set_from_icon_name("xapp-edit-delete-symbolic", Gtk.IconSize.BUTTON)
+            image.set_from_icon_name("xsi-edit-delete-symbolic", Gtk.IconSize.BUTTON)
             button.set_tooltip_text(_("Remove"))
             button.add(image)
             box.pack_start(button, False, False, 0)
@@ -1384,9 +1416,9 @@ class MainWindow:
                 box.set_halign(Gtk.Align.FILL)
                 box_inner = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL,
                     spacing=14 * 12, expand=True)
-                k = Gtk.Label(label=prop_k, margin_top=12, margin_bottom=12)
+                k = Gtk.Label(label=str(prop_k), margin_top=12, margin_bottom=12)
                 k.set_halign(Gtk.Align.START)
-                v = Gtk.Label(label=prop_v, margin_top=12, margin_bottom=12)
+                v = Gtk.Label(label=str(prop_v), margin_top=12, margin_bottom=12)
 
                 def update_bitrate(label, properties):
                     """
@@ -1422,17 +1454,7 @@ class MainWindow:
         dlg.set_title(_("About"))
         dlg.set_program_name(_("Hypnotix"))
         dlg.set_comments(_("Watch TV"))
-        try:
-            h = open("/usr/share/common-licenses/GPL", encoding="utf-8")
-            s = h.readlines()
-            gpl = ""
-            for line in s:
-                gpl += line
-            h.close()
-            dlg.set_license(gpl)
-        except Exception as e:
-            print(e)
-
+        dlg.set_license_type(Gtk.License.GPL_3_0)
         dlg.set_version("__DEB_VERSION__")
         dlg.set_icon_name("hypnotix")
         dlg.set_logo_icon_name("hypnotix")
@@ -1449,6 +1471,8 @@ class MainWindow:
         self.application.quit()
 
     def on_key_press_event(self, widget, event):
+        if isinstance(widget.get_focus(), Gtk.Entry):
+            return False
         # Get any active, but not pressed modifiers, like CapsLock and NumLock
         persistant_modifiers = Gtk.accelerator_get_default_mod_mask()
 
@@ -1466,7 +1490,7 @@ class MainWindow:
             else:
                 self.search_button.set_active(True)
         elif event.keyval == Gdk.KEY_F11 or \
-                (event.keyval == Gdk.KEY_f and not ctrl and type(widget.get_focus()) != gi.repository.Gtk.SearchEntry):
+                (event.keyval == Gdk.KEY_f and not ctrl):
             self.full_screen_mode()
         elif event.keyval == Gdk.KEY_F6:
             self.theather_mode()
@@ -1474,13 +1498,21 @@ class MainWindow:
             self.borderless_mode()
         elif event.keyval == Gdk.KEY_Escape:
             self.normal_mode()
-        elif event.keyval == Gdk.KEY_BackSpace and not ctrl and type(widget.get_focus()) != gi.repository.Gtk.SearchEntry:
+        elif event.keyval == Gdk.KEY_BackSpace and not ctrl and not isinstance(widget.get_focus(), Gtk.Entry):
             self.normal_mode()
             self.on_go_back_button()
-        elif event.keyval == Gdk.KEY_Left:
+        elif event.keyval == Gdk.KEY_Up:
             self.on_prev_channel()
-        elif event.keyval == Gdk.KEY_Right:
+            return True
+        elif event.keyval == Gdk.KEY_Down:
             self.on_next_channel()
+            return True
+        elif not event.keyval in [Gdk.KEY_F1, Gdk.KEY_F2]:
+            try:
+                self.mpv.command("keypress", Gdk.keyval_name(event.keyval))
+            except:
+                pass
+            return True
         # elif event.keyval == Gdk.KEY_Up:
         #     # Up of in the list
         #     pass
@@ -1543,14 +1575,12 @@ class MainWindow:
                     )
                     if self.x.auth_data != {}:
                         print("XTREAM `{}` Loading Channels".format(provider.name))
-                        # Save default cursor
-                        current_cursor = self.window.get_window().get_cursor()
-                        # Set waiting cursor
-                        self.window.get_window().set_cursor(Gdk.Cursor.new_from_name(Gdk.Display.get_default(), "wait"))
-                        # Load data
+                        # Cursor changes must happen on the main GTK thread (issue #409)
+                        self.set_cursor("wait")
+                        # Load data (blocking I/O — safe to do in async thread)
                         self.x.load_iptv()
-                        # Restore default cursor
-                        self.window.get_window().set_cursor(current_cursor)
+                        # Restore default cursor on main thread
+                        self.set_cursor(None)
                         # Inform Provider of data
                         provider.channels = self.x.channels
                         provider.movies = self.x.movies
@@ -1638,7 +1668,10 @@ class MainWindow:
                 **options,
                 script_opts="osc-layout=box,osc-seekbarstyle=bar,osc-deadzonesize=0,osc-minmousemove=3",
                 input_default_bindings=True,
-                input_vo_keyboard=True,
+                # Under XWayland the embedded mpv window takes key presses first,
+                # so on_key_press_event never runs. It already forwards unhandled
+                # keys to mpv, so mpv's own bindings keep working.
+                input_vo_keyboard=os.environ.get("XDG_SESSION_TYPE") != "wayland",
                 osc=osc,
                 ytdl=True,
                 wid=str(self.mpv_drawing_area.get_window().get_xid())
@@ -1651,7 +1684,18 @@ class MainWindow:
         cr.set_source_rgb(0.0, 0.0, 0.0)
         cr.paint()
 
+    @idle_function
+    def set_cursor(self, cursor_name):
+        # Helper to change the window cursor safely from any thread (issue #409).
+        if cursor_name is None:
+            self.window.get_window().set_cursor(None)
+        else:
+            self.window.get_window().set_cursor(
+                Gdk.Cursor.new_from_name(Gdk.Display.get_default(), cursor_name)
+            )
+
     def normal_mode(self):
+        self.window.get_window().set_cursor(None)
         self.window.unfullscreen()
         self.mpv_top_box.show()
         self.mpv_bottom_box.hide()
@@ -1685,11 +1729,34 @@ class MainWindow:
             else:
                 self.normal_mode()
 
+    def on_window_state_event(self, widget, event):
+        # Sync self.fullscreen with the actual window state reported by the WM.
+        # This handles cases where the WM (e.g. Hyprland on Wayland) toggles
+        # fullscreen independently, which would otherwise desync our internal state.
+        is_fullscreen = bool(event.new_window_state & Gdk.WindowState.FULLSCREEN)
+        if self.fullscreen and not is_fullscreen:
+            # WM left fullscreen (e.g. via its own keybinding) — sync UI
+            self.fullscreen = False
+            self.mpv_top_box.show()
+            self.mpv_bottom_box.hide()
+            if self.content_type == TV_GROUP:
+                self.sidebar.show()
+            self.headerbar.show()
+            self.channels_box.set_border_width(12)
+            self.window.get_window().set_cursor(None)
+
     def full_screen_mode(self):
         if self.stack.get_visible_child_name() == "channels_page":
-            self.fullscreen = not self.fullscreen
-            if self.fullscreen:
-                # Fullscreen mode
+            # Read the actual window state instead of relying on the internal toggle,
+            # so we stay in sync with the WM (fixes Hyprland/Wayland desync, issue #385).
+            gdk_window = self.window.get_window()
+            if gdk_window is not None:
+                actual_fullscreen = bool(gdk_window.get_state() & Gdk.WindowState.FULLSCREEN)
+            else:
+                actual_fullscreen = self.fullscreen
+            if not actual_fullscreen:
+                self.fullscreen = True
+                self.window.get_window().set_cursor(Gdk.Cursor.new_from_name(Gdk.Display.get_default(), "none"))
                 self.window.fullscreen()
                 self.mpv_top_box.hide()
                 self.mpv_bottom_box.hide()
