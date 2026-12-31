@@ -8,7 +8,8 @@ from gi.repository import GLib, GObject
 
 # M3U parsing regex
 PARAMS = re.compile(r'(\S+)="(.*?)"')
-EXTINF = re.compile(r'^#EXTINF:(?P<duration>-?\d+?) ?(?P<params>.*),(?P<title>.*?)$')
+# The title starts at the first comma after the last parameter and can contain commas itself
+EXTINF = re.compile(r'^#EXTINF:(?P<duration>-?\d+?) ?(?P<params>(?:.*="[^"]*")?[^,]*),(?P<title>.*)$')
 SERIES = re.compile(r"(?P<series>.*?) S(?P<season>.\d{1,2}).*E(?P<episode>.\d{1,2}.*)$", re.IGNORECASE)
 
 PROVIDERS_PATH = os.path.join(GLib.get_user_cache_dir(), "hypnotix", "providers")
@@ -111,6 +112,8 @@ class Channel:
                     self.group_title = params['group-title'].strip().replace(";", " ").replace("  ", " ")
             if 'title' in res:
                 self.title = res['title']
+        if self.name is None and self.title is not None:
+            self.name = self.title.strip(",").strip()
         if self.name is None and "," in info:
             self.name = info.split(",")[-1].strip()
         if self.logo is not None:
